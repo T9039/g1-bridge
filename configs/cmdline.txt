@@ -1,0 +1,1 @@
+modules-load=dwc2,g_ether g_ether.host_addr=02:11:22:33:44:77 g_ether.dev_addr=02:11:22:33:44:88

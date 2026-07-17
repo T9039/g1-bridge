@@ -1,0 +1,13 @@
+[Unit]
+Description=G1 Network Bridge (USB <-> Ethernet)
+After=network-pre.target
+Before=network.target
+Wants=network.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/g1-bridge-setup.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

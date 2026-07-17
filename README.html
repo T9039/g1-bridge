@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="en" class="">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>G1 Bridge — USB-Ethernet Network Bridge</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --background: oklch(1 0 0);
+      --foreground: oklch(0.147 0.004 49.25);
+      --card: oklch(1 0 0);
+      --card-foreground: oklch(0.147 0.004 49.25);
+      --muted: oklch(0.97 0.001 106.424);
+      --muted-foreground: oklch(0.553 0.013 58.071);
+      --primary: oklch(0.546 0.245 262.881);
+      --primary-foreground: oklch(0.97 0.014 254.604);
+      --secondary: oklch(0.967 0.001 286.375);
+      --secondary-foreground: oklch(0.21 0.006 285.885);
+      --accent: oklch(0.97 0.001 106.424);
+      --accent-foreground: oklch(0.216 0.006 56.043);
+      --destructive: oklch(0.577 0.245 27.325);
+      --border: oklch(0.923 0.003 48.717);
+      --input: oklch(0.923 0.003 48.717);
+      --ring: oklch(0.709 0.01 56.259);
+      --sidebar: oklch(0.985 0.001 106.423);
+      --sidebar-foreground: oklch(0.147 0.004 49.25);
+      --sidebar-primary: oklch(0.546 0.245 262.881);
+      --sidebar-primary-foreground: oklch(0.97 0.014 254.604);
+      --sidebar-accent: oklch(0.97 0.001 106.424);
+      --sidebar-accent-foreground: oklch(0.216 0.006 56.043);
+      --sidebar-border: oklch(0.923 0.003 48.717);
+    }
+    .dark {
+      --background: oklch(0.147 0.004 49.25);
+      --foreground: oklch(0.985 0.001 106.423);
+      --card: oklch(0.216 0.006 56.043);
+      --card-foreground: oklch(0.985 0.001 106.423);
+      --muted: oklch(0.268 0.007 34.298);
+      --muted-foreground: oklch(0.709 0.01 56.259);
+      --primary: oklch(0.623 0.214 259.815);
+      --primary-foreground: oklch(0.97 0.014 254.604);
+      --secondary: oklch(0.274 0.006 286.033);
+      --secondary-foreground: oklch(0.985 0 0);
+      --accent: oklch(0.268 0.007 34.298);
+      --accent-foreground: oklch(0.985 0.001 106.423);
+      --destructive: oklch(0.704 0.191 22.216);
+      --border: oklch(1 0 0 / 10%);
+      --input: oklch(1 0 0 / 15%);
+      --ring: oklch(0.553 0.013 58.071);
+      --sidebar: oklch(0.216 0.006 56.043);
+      --sidebar-foreground: oklch(0.985 0.001 106.423);
+      --sidebar-primary: oklch(0.623 0.214 259.815);
+      --sidebar-primary-foreground: oklch(0.97 0.014 254.604);
+      --sidebar-accent: oklch(0.268 0.007 34.298);
+      --sidebar-accent-foreground: oklch(0.985 0.001 106.423);
+      --sidebar-border: oklch(1 0 0 / 10%);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { font-family: 'Inter', system-ui, sans-serif; background: var(--background); color: var(--foreground); }
+    code, pre { font-family: 'JetBrains Mono', monospace; }
+    .step-number {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 2.5rem; height: 2.5rem; border-radius: 9999px;
+      background: var(--primary); color: var(--primary-foreground);
+      font-weight: 700; font-size: 1.125rem; flex-shrink: 0;
+    }
+    pre { overflow-x: auto; }
+    .code-block { position: relative; }
+    .copy-btn {
+      position: absolute; top: 0.5rem; right: 0.5rem;
+      padding: 0.25rem 0.75rem; font-size: 0.75rem; font-weight: 500;
+      background: var(--muted); color: var(--muted-foreground);
+      border: 1px solid var(--border); border-radius: 4px;
+      cursor: pointer; opacity: 0; transition: opacity 0.2s;
+    }
+    .code-block:hover .copy-btn { opacity: 1; }
+    .copy-btn.copied { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
+    .toc-link { transition: color 0.15s; }
+    .toc-link:hover, .toc-link.active { color: var(--primary); }
+    .detail-toggle { cursor: pointer; user-select: none; }
+    .detail-content { overflow: hidden; max-height: 0; transition: max-height 0.3s ease; }
+    .detail-content.open { max-height: 2000px; }
+    .detail-arrow { transition: transform 0.2s; display: inline-block; }
+    .detail-arrow.open { transform: rotate(90deg); }
+    .card { background: var(--card); color: var(--card-foreground); border: 1px solid var(--border); }
+    .card-hover:hover { border-color: var(--ring); box-shadow: 0 0 0 1px var(--ring); }
+    .badge {
+      display: inline-block; padding: 0.125rem 0.625rem; font-size: 0.75rem; font-weight: 600;
+      border-radius: 9999px; letter-spacing: 0.025em;
+    }
+    footer a { color: var(--primary); text-decoration: underline; text-underline-offset: 2px; }
+    @media (max-width: 1023px) {
+      #sidebar { position: fixed; inset: 0; z-index: 50; transform: translateX(-100%); transition: transform 0.3s; }
+      #sidebar.open { transform: translateX(0); }
+      #sidebar-overlay { display: none; }
+      #sidebar.open ~ #sidebar-overlay { display: block; }
+    }
+    .fade-in {
+      opacity: 0; transform: translateY(1rem); transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+    .fade-in.visible { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body class="antialiased">
+
+  <a href="#top" class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:px-4 focus:py-2 focus:rounded focus:text-sm focus:font-medium focus:bg-[var(--primary)] focus:text-[var(--primary-foreground)]">Skip to content</a>
+
+  <div id="sidebar-overlay" class="fixed inset-0 bg-black/40 z-40 hidden lg:hidden" onclick="toggleSidebar()"></div>
+
+  <!-- ===================== SIDEBAR ===================== -->
+  <aside id="sidebar" class="fixed top-0 left-0 h-full w-72 overflow-y-auto z-50 border-r" style="background:var(--sidebar);color:var(--sidebar-foreground);border-color:var(--sidebar-border);">
+    <div class="p-6">
+      <div class="flex items-center gap-2 mb-6">
+        <span class="w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm" style="background:var(--sidebar-primary);color:var(--sidebar-primary-foreground);">G1</span>
+        <span class="font-bold text-lg tracking-tight" style="color:var(--sidebar-foreground);">G1 Bridge</span>
+      </div>
+      <nav class="space-y-1 text-sm">
+        <a href="#top" class="toc-link block py-1.5 px-2 rounded transition-colors hover:bg-[var(--sidebar-accent)]" style="color:var(--sidebar-foreground);">Overview</a>
+        <a href="#features" class="toc-link block py-1.5 px-2 rounded transition-colors hover:bg-[var(--sidebar-accent)]" style="color:var(--sidebar-foreground);">Features</a>
+        <a href="#hardware" class="toc-link block py-1.5 px-2 rounded transition-colors hover:bg-[var(--sidebar-accent)]" style="color:var(--sidebar-foreground);">Hardware</a>
+        <a href="#architecture" class="toc-link block py-1.5 px-2 rounded transition-colors hover:bg-[var(--sidebar-accent)]" style="color:var(--sidebar-foreground);">Architecture</a>
+        <a href="#dependencies" class="toc-link block py-1.5 px-2 rounded transition-colors hover:bg-[var(--sidebar-accent)]" style="color:var(--sidebar-foreground);">Dependencies</a>
+        <a href="#step-1" class="toc-link block py-1.5 px-2 rounded transition-colors hover:bg-[var(--sidebar-accent)]" style="color:var(--sidebar-foreground);">Step 1 — USB Gadget</a>
+        <a href="#step-2" class="toc-link block py-1.5 px-2 rounded transition-colors hover:bg-[var(--sidebar-accent)]" style="color:var(--sidebar-foreground);">Step 2 — Pi Bridge</a>
+        <a href="#step-3" class="toc-link block py-1.5 px-2 rounded transition-colors hover:bg-[var(--sidebar-accent)]" style="color:var(--sidebar-foreground);">Step 3 — Computer Setup</a>
+        <a href="#step-4" class="toc-link block py-1.5 px-2 rounded transition-colors hover:bg-[var(--sidebar-accent)]" style="color:var(--sidebar-foreground);">Step 4 — G1 Config</a>
+        <a href="#usage" class="toc-link block py-1.5 px-2 rounded transition-colors hover:bg-[var(--sidebar-accent)]" style="color:var(--sidebar-foreground);">Daily Usage</a>
+        <a href="#troubleshooting" class="toc-link block py-1.5 px-2 rounded transition-colors hover:bg-[var(--sidebar-accent)]" style="color:var(--sidebar-foreground);">Troubleshooting</a>
+        <a href="#references" class="toc-link block py-1.5 px-2 rounded transition-colors hover:bg-[var(--sidebar-accent)]" style="color:var(--sidebar-foreground);">References</a>
+      </nav>
+    </div>
+  </aside>
+
+  <!-- ===================== MAIN ===================== -->
+  <div class="lg:pl-72">
+
+    <!-- Top bar -->
+    <header class="sticky top-0 z-30 border-b backdrop-blur-sm" style="background:color-mix(in srgb, var(--background) 85%, transparent);border-color:var(--border);">
+      <div class="flex items-center justify-between px-4 lg:px-8 h-14 max-w-5xl mx-auto">
+        <button onclick="toggleSidebar()" class="lg:hidden p-2 -ml-2 rounded-md hover:bg-[var(--accent)]" aria-label="Toggle sidebar">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <div class="flex items-center gap-4 ml-auto">
+          <a href="https://github.com/T9039/g1-bridge" target="_blank" class="text-sm font-medium underline-offset-2 hover:underline" style="color:var(--muted-foreground);">GitHub</a>
+          <a href="https://github.com/T9039/g1-bridge/blob/main/README.md" target="_blank" class="text-sm font-medium underline-offset-2 hover:underline" style="color:var(--muted-foreground);">Markdown</a>
+          <button id="theme-toggle" onclick="toggleTheme()" class="p-2 rounded-md transition-colors" style="background:var(--secondary);color:var(--secondary-foreground);" aria-label="Toggle dark mode">
+            <svg id="sun-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+            <svg id="moon-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="hidden"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ===================== HERO ===================== -->
+    <section id="top" class="px-4 lg:px-8 pt-16 pb-12 max-w-5xl mx-auto">
+      <div class="fade-in visible">
+        <div class="flex items-center gap-3 mb-4">
+          <span class="badge" style="background:var(--primary);color:var(--primary-foreground);">v1.0</span>
+          <span class="badge" style="background:var(--secondary);color:var(--secondary-foreground);">Raspberry Pi 4B</span>
+          <span class="badge" style="background:var(--secondary);color:var(--secondary-foreground);">Linux</span>
+          <span class="badge" style="background:var(--secondary);color:var(--secondary-foreground);">Network Bridge</span>
+        </div>
+        <h1 class="text-4xl lg:text-5xl font-extrabold tracking-tight mb-4" style="color:var(--foreground);">
+          G1 Bridge
+          <span class="block text-2xl lg:text-3xl font-semibold mt-1" style="color:var(--muted-foreground);">USB-Ethernet Network Bridge for Unitree G1</span>
+        </h1>
+        <p class="text-lg lg:text-xl max-w-3xl leading-relaxed mb-8" style="color:var(--muted-foreground);">
+          G1 Bridge turns a Raspberry Pi 4B into a <strong style="color:var(--foreground);">transparent network bridge</strong> between your host computer and a Unitree G1 robot. It frees up your computer's ethernet port for internet while giving the G1 <strong style="color:var(--foreground);">full network access and internet</strong> through the Pi over a single USB-C cable. Bidirectional: SSH into the G1, push updates, access ROS topics &mdash; all while your computer stays online.
+        </p>
+        <div class="flex flex-wrap gap-3">
+          <a href="#step-1" class="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-md transition-all" style="background:var(--primary);color:var(--primary-foreground);">Get started &rarr;</a>
+          <a href="#architecture" class="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-md transition-all" style="border:1px solid var(--border);color:var(--foreground);">View architecture</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== FEATURES ===================== -->
+    <section id="features" class="px-4 lg:px-8 py-12 max-w-5xl mx-auto">
+      <h2 class="text-2xl font-bold mb-8 flex items-center gap-3">
+        <span class="step-number text-base">&#10003;</span>
+        Features
+      </h2>
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div class="card rounded-lg p-5 card-hover transition-all">
+          <div class="flex items-center gap-3 mb-3">
+            <span class="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold" style="background:var(--primary);color:var(--primary-foreground);">1</span>
+            <h3 class="font-semibold">Transparent Bridge</h3>
+          </div>
+          <p class="text-sm leading-relaxed" style="color:var(--muted-foreground);">The Pi bridges <code class="text-xs px-1 py-0.5 rounded" style="background:var(--muted);">usb0</code> and <code class="text-xs px-1 py-0.5 rounded" style="background:var(--muted);">eth0</code> into a single Layer 2 network. No NAT on the Pi, no complex routing &mdash; just a clean passthrough between the computer and G1.</p>
+        </div>
+        <div class="card rounded-lg p-5 card-hover transition-all">
+          <div class="flex items-center gap-3 mb-3">
+            <span class="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold" style="background:var(--primary);color:var(--primary-foreground);">2</span>
+            <h3 class="font-semibold">Zero-Touch DHCP</h3>
+          </div>
+          <p class="text-sm leading-relaxed" style="color:var(--muted-foreground);">The computer runs <code class="text-xs px-1 py-0.5 rounded" style="background:var(--muted);">dnsmasq</code> on the USB link. Plug in the cable, and the G1 automatically gets an IP address. No manual network configuration on the robot.</p>
+        </div>
+        <div class="card rounded-lg p-5 card-hover transition-all">
+          <div class="flex items-center gap-3 mb-3">
+            <span class="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold" style="background:var(--primary);color:var(--primary-foreground);">3</span>
+            <h3 class="font-semibold">Internet Sharing</h3>
+          </div>
+          <p class="text-sm leading-relaxed" style="color:var(--muted-foreground);">NAT rules on the computer share its internet connection to the bridge subnet. The G1 gets full internet access through the USB link &mdash; for ROS updates, package installs, and more.</p>
+        </div>
+        <div class="card rounded-lg p-5 card-hover transition-all">
+          <div class="flex items-center gap-3 mb-3">
+            <span class="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold" style="background:var(--primary);color:var(--primary-foreground);">4</span>
+            <h3 class="font-semibold">Bidirectional Access</h3>
+          </div>
+          <p class="text-sm leading-relaxed" style="color:var(--muted-foreground);">SSH into the G1, access ROS topics, push firmware &mdash; while your computer stays online. The bridge is fully transparent; both sides can initiate connections to each other.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== HARDWARE ===================== -->
+    <section id="hardware" class="px-4 lg:px-8 py-12 max-w-5xl mx-auto">
+      <h2 class="text-2xl font-bold mb-8 flex items-center gap-3">
+        <span class="step-number text-base">&#9881;</span>
+        Hardware Requirements
+      </h2>
+      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="card rounded-lg p-5 card-hover transition-all text-center">
+          <span class="text-3xl mb-3 block">&#129302;</span>
+          <h3 class="font-semibold text-sm mb-1">Raspberry Pi 4B</h3>
+          <p class="text-xs" style="color:var(--muted-foreground);">Required for USB-C OTG gadget mode. Pi 3B/3B+/5 cannot act as a USB device.</p>
+        </div>
+        <div class="card rounded-lg p-5 card-hover transition-all text-center">
+          <span class="text-3xl mb-3 block">&#128421;</span>
+          <h3 class="font-semibold text-sm mb-1">Linux Host PC</h3>
+          <p class="text-xs" style="color:var(--muted-foreground);">Needs two network interfaces: one for internet (ethernet/WiFi), one for the Pi (USB gadget).</p>
+        </div>
+        <div class="card rounded-lg p-5 card-hover transition-all text-center">
+          <span class="text-3xl mb-3 block">&#128268;</span>
+          <h3 class="font-semibold text-sm mb-1">USB-C Cable</h3>
+          <p class="text-xs" style="color:var(--muted-foreground);">Must support data transfer (not charge-only). Connects Pi USB-C to computer USB-C.</p>
+        </div>
+        <div class="card rounded-lg p-5 card-hover transition-all text-center">
+          <span class="text-3xl mb-3 block">&#129302;</span>
+          <h3 class="font-semibold text-sm mb-1">Unitree G1</h3>
+          <p class="text-xs" style="color:var(--muted-foreground);">Connects to Pi via ethernet. Any Unitree G1 with ethernet port.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== ARCHITECTURE ===================== -->
+    <section id="architecture" class="px-4 lg:px-8 py-12 max-w-5xl mx-auto">
+      <h2 class="text-2xl font-bold mb-8 flex items-center gap-3">
+        <span class="step-number text-base">&#9881;</span>
+        Architecture Overview
+      </h2>
+      <div class="card rounded-lg p-6 overflow-hidden" style="background:var(--card);border:1px solid var(--border);">
+        <svg viewBox="0 0 960 380" class="w-full h-auto" style="max-width:960px;" role="img" aria-label="Architecture diagram showing network flow from Internet through Computer, Pi bridge, to G1 robot">
+          <defs>
+            <marker id="arrow" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+              <polygon points="0 0, 10 3.5, 0 7" fill="var(--primary)" />
+            </marker>
+            <marker id="arrow-rev" markerWidth="10" markerHeight="7" refX="0" refY="3.5" orient="auto">
+              <polygon points="10 0, 0 3.5, 10 7" fill="var(--muted-foreground)" />
+            </marker>
+            <marker id="arrow-muted" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+              <polygon points="0 0, 10 3.5, 0 7" fill="var(--muted-foreground)" />
+            </marker>
+          </defs>
+
+          <!-- Internet Cloud -->
+          <rect x="10" y="100" width="120" height="80" rx="40" fill="var(--muted)" stroke="var(--border)" stroke-width="2" />
+          <text x="70" y="135" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground)">&#9729;</text>
+          <text x="70" y="155" text-anchor="middle" font-size="11" font-weight="600" fill="var(--foreground)">Internet</text>
+
+          <!-- Computer box -->
+          <rect x="200" y="40" width="240" height="300" rx="12" fill="var(--card)" stroke="var(--border)" stroke-width="2" />
+          <text x="320" y="70" text-anchor="middle" font-size="15" font-weight="700" fill="var(--foreground)">Host Computer</text>
+          <text x="320" y="88" text-anchor="middle" font-size="10" fill="var(--muted-foreground)">(Internet + DHCP + NAT)</text>
+
+          <rect x="220" y="105" width="200" height="32" rx="6" fill="var(--muted)" stroke="var(--border)" stroke-width="1" />
+          <text x="320" y="126" text-anchor="middle" font-size="10" font-weight="600" fill="var(--foreground)">eth0: Internet (DHCP)</text>
+
+          <rect x="220" y="145" width="200" height="32" rx="6" fill="var(--muted)" stroke="var(--border)" stroke-width="1" />
+          <text x="320" y="166" text-anchor="middle" font-size="10" font-weight="600" fill="var(--foreground)">iptables NAT (masquerade)</text>
+
+          <rect x="220" y="185" width="200" height="32" rx="6" fill="var(--muted)" stroke="var(--border)" stroke-width="1" />
+          <text x="320" y="206" text-anchor="middle" font-size="10" font-weight="600" fill="var(--foreground)">dnsmasq (DHCP server)</text>
+
+          <rect x="220" y="225" width="200" height="32" rx="6" fill="var(--muted)" stroke="var(--border)" stroke-width="1" />
+          <text x="320" y="246" text-anchor="middle" font-size="10" font-weight="600" fill="var(--foreground)">usb0: 10.0.0.1/24</text>
+
+          <rect x="220" y="265" width="200" height="28" rx="6" fill="oklch(from var(--primary) 0.9 0.05 h)" stroke="var(--border)" stroke-width="1" />
+          <text x="320" y="284" text-anchor="middle" font-size="9" font-weight="500" fill="var(--foreground)">&#9733; NetworkManager (MAC-locked profile)</text>
+
+          <!-- Internet to Computer -->
+          <line x1="130" y1="140" x2="195" y2="140" stroke="var(--muted-foreground)" stroke-width="2" marker-end="url(#arrow-muted)" />
+          <text x="163" y="132" text-anchor="middle" font-size="9" fill="var(--muted-foreground)">ethernet</text>
+
+          <!-- USB connection -->
+          <line x1="440" y1="240" x2="520" y2="240" stroke="var(--primary)" stroke-width="2.5" marker-end="url(#arrow)" />
+          <line x1="520" y1="210" x2="440" y2="210" stroke="var(--muted-foreground)" stroke-width="2" marker-end="url(#arrow-rev)" stroke-dasharray="6,3" />
+          <text x="480" y="195" text-anchor="middle" font-size="10" fill="var(--muted-foreground)">USB-C</text>
+          <text x="480" y="260" text-anchor="middle" font-size="9" fill="var(--muted-foreground)">g_ether gadget</text>
+
+          <!-- Pi box -->
+          <rect x="530" y="40" width="200" height="300" rx="12" fill="var(--card)" stroke="var(--border)" stroke-width="2" />
+          <text x="630" y="70" text-anchor="middle" font-size="15" font-weight="700" fill="var(--foreground)">Raspberry Pi 4B</text>
+          <text x="630" y="88" text-anchor="middle" font-size="10" fill="var(--muted-foreground)">(Transparent Bridge)</text>
+
+          <rect x="550" y="105" width="160" height="32" rx="6" fill="var(--muted)" stroke="var(--border)" stroke-width="1" />
+          <text x="630" y="126" text-anchor="middle" font-size="10" font-weight="600" fill="var(--foreground)">usb0 (gadget)</text>
+
+          <rect x="550" y="145" width="160" height="32" rx="6" fill="oklch(from var(--primary) 0.9 0.05 h)" stroke="var(--border)" stroke-width="1" />
+          <text x="630" y="166" text-anchor="middle" font-size="10" font-weight="700" fill="var(--foreground)">&#9733; br0 bridge</text>
+
+          <rect x="550" y="185" width="160" height="32" rx="6" fill="var(--muted)" stroke="var(--border)" stroke-width="1" />
+          <text x="630" y="206" text-anchor="middle" font-size="10" font-weight="600" fill="var(--foreground)">eth0 (to G1)</text>
+
+          <rect x="550" y="225" width="160" height="32" rx="6" fill="var(--muted)" stroke="var(--border)" stroke-width="1" />
+          <text x="630" y="246" text-anchor="middle" font-size="10" font-weight="600" fill="var(--foreground)">10.0.0.2/24</text>
+
+          <rect x="550" y="265" width="160" height="28" rx="6" fill="var(--muted)" stroke="var(--border)" stroke-width="1" />
+          <text x="630" y="284" text-anchor="middle" font-size="9" font-weight="500" fill="var(--foreground)">IP forwarding enabled</text>
+
+          <!-- Ethernet to G1 -->
+          <line x1="730" y1="170" x2="800" y2="170" stroke="var(--primary)" stroke-width="2.5" marker-end="url(#arrow)" />
+          <line x1="800" y1="140" x2="730" y2="140" stroke="var(--muted-foreground)" stroke-width="2" marker-end="url(#arrow-rev)" stroke-dasharray="6,3" />
+          <text x="765" y="125" text-anchor="middle" font-size="9" fill="var(--muted-foreground)">ethernet</text>
+
+          <!-- G1 Robot box -->
+          <rect x="810" y="80" width="140" height="160" rx="12" fill="var(--card)" stroke="var(--border)" stroke-width="2" />
+          <text x="880" y="115" text-anchor="middle" font-size="28" fill="var(--foreground)">&#129302;</text>
+          <text x="880" y="140" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground)">Unitree G1</text>
+          <text x="880" y="158" text-anchor="middle" font-size="10" fill="var(--muted-foreground)">(DHCP client)</text>
+
+          <rect x="830" y="170" width="100" height="28" rx="6" fill="var(--muted)" stroke="var(--border)" stroke-width="1" />
+          <text x="880" y="189" text-anchor="middle" font-size="9" font-weight="600" fill="var(--foreground)">10.0.0.x</text>
+
+          <rect x="830" y="205" width="100" height="28" rx="6" fill="oklch(from var(--primary) 0.9 0.05 h)" stroke="var(--border)" stroke-width="1" />
+          <text x="880" y="224" text-anchor="middle" font-size="9" font-weight="500" fill="var(--foreground)">&#9733; Full internet</text>
+
+          <!-- Bottom data flow annotation -->
+          <rect x="10" y="340" width="940" height="30" rx="6" fill="var(--muted)" stroke="var(--border)" stroke-width="1" />
+          <text x="480" y="360" text-anchor="middle" font-size="10" fill="var(--muted-foreground)">Data flow: G1 &#8592; eth0 &#8592; br0 &#8592; usb0 &#8592; NAT &#8592; eth0 &#8592; Internet</text>
+        </svg>
+      </div>
+      <div class="mt-4 grid sm:grid-cols-3 gap-3 text-xs" style="color:var(--muted-foreground);">
+        <div class="flex items-start gap-2">
+          <span class="w-2 h-2 rounded-full mt-0.5" style="background:var(--primary);flex-shrink:0;"></span>
+          <span><strong style="color:var(--foreground);">Bridge:</strong> Pi creates <code>br0</code> combining <code>usb0</code> + <code>eth0</code>. Both sides are on the same subnet.</span>
+        </div>
+        <div class="flex items-start gap-2">
+          <span class="w-2 h-2 rounded-full mt-0.5" style="background:var(--muted-foreground);flex-shrink:0;"></span>
+          <span><strong style="color:var(--foreground);">DHCP:</strong> Computer's dnsmasq serves <code>10.0.0.100-200</code> to the G1 through the bridge.</span>
+        </div>
+        <div class="flex items-start gap-2">
+          <span class="w-2 h-2 rounded-full mt-0.5" style="background:var(--primary);flex-shrink:0;"></span>
+          <span><strong style="color:var(--foreground);">NAT:</strong> Computer masquerades traffic from <code>usb0</code> to its internet interface.</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== DEPENDENCIES ===================== -->
+    <section id="dependencies" class="px-4 lg:px-8 py-12 max-w-5xl mx-auto">
+      <h2 class="text-2xl font-bold mb-6 flex items-center gap-3">
+        <span class="step-number text-base">&#128230;</span>
+        Software &amp; Dependencies
+      </h2>
+      <div class="grid lg:grid-cols-2 gap-6">
+        <div class="card rounded-lg p-5">
+          <h3 class="font-semibold mb-3 flex items-center gap-2">&#128187; Host PC</h3>
+          <ul class="space-y-2 text-sm" style="color:var(--muted-foreground);">
+            <li class="flex items-start gap-2">
+              <span class="text-green-600 font-bold mt-0.5">&#10003;</span>
+              <span><code class="text-xs px-1 py-0.5 rounded" style="background:var(--muted);">networkmanager</code> &mdash; Network configuration and MAC-locked profiles</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <span class="text-green-600 font-bold mt-0.5">&#10003;</span>
+              <span><code class="text-xs px-1 py-0.5 rounded" style="background:var(--muted);">dnsmasq</code> &mdash; Lightweight DHCP/DNS server</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <span class="text-green-600 font-bold mt-0.5">&#10003;</span>
+              <span><code class="text-xs px-1 py-0.5 rounded" style="background:var(--muted);">iptables</code> &mdash; NAT and firewall rules</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <span class="text-green-600 font-bold mt-0.5">&#10003;</span>
+              <span><code class="text-xs px-1 py-0.5 rounded" style="background:var(--muted);">bridge-utils</code> &mdash; Bridge utilities (optional, for diagnostics)</span>
+            </li>
+          </ul>
+        </div>
+        <div class="card rounded-lg p-5">
+          <h3 class="font-semibold mb-3 flex items-center gap-2">&#129302; Raspberry Pi</h3>
+          <ul class="space-y-2 text-sm" style="color:var(--muted-foreground);">
+            <li class="flex items-start gap-2">
+              <span class="text-green-600 font-bold mt-0.5">&#10003;</span>
+              <span><code class="text-xs px-1 py-0.5 rounded" style="background:var(--muted);">iproute2</code> &mdash; Network configuration (usually pre-installed)</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <span class="text-green-600 font-bold mt-0.5">&#10003;</span>
+              <span><code class="text-xs px-1 py-0.5 rounded" style="background:var(--muted);">bridge-utils</code> &mdash; Bridge creation and management</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+      <div class="mt-4 p-4 rounded-lg text-sm" style="background:var(--muted);color:var(--muted-foreground);border:1px solid var(--border);">
+        <strong style="color:var(--foreground);">Install commands:</strong>
+        &nbsp;<span class="text-xs">Debian/Ubuntu: </span><code class="text-xs px-1 py-0.5 rounded" style="background:var(--card);">sudo apt install network-manager dnsmasq iptables bridge-utils</code>
+        &nbsp;&#183;&nbsp;<span class="text-xs">Arch: </span><code class="text-xs px-1 py-0.5 rounded" style="background:var(--card);">sudo pacman -S networkmanager dnsmasq iptables bridge-utils</code>
+      </div>
+    </section>
+
+    <!-- ===================== STEP 1 ===================== -->
+    <section id="step-1" class="px-4 lg:px-8 py-12 max-w-5xl mx-auto">
+      <div class="flex items-start gap-4 mb-8">
+        <span class="step-number">1</span>
+        <div>
+          <h2 class="text-2xl font-bold">Raspberry Pi USB Gadget Mode</h2>
+          <p class="text-sm mt-1" style="color:var(--muted-foreground);">Configure the Pi's kernel to act as a USB Ethernet adapter with a spoofed MAC address.</p>
+        </div>
+      </div>
+      <div class="card rounded-lg p-5">
+        <div class="flex items-center gap-2 mb-2">
+          <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold" style="background:var(--primary);color:var(--primary-foreground);">1</span>
+          <h3 class="font-semibold">Edit /boot/cmdline.txt</h3>
+        </div>
+        <p class="text-sm mb-3" style="color:var(--muted-foreground);">Open <code class="text-xs px-1 py-0.5 rounded" style="background:var(--muted);">/boot/cmdline.txt</code>. <strong style="color:var(--destructive);">Critical:</strong> This file must remain one single continuous line. Add a space at the very end and append:</p>
+        <div class="code-block">
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+          <pre class="text-sm p-4 rounded-lg overflow-x-auto" style="background:var(--muted);border:1px solid var(--border);"><code>modules-load=dwc2,g_ether g_ether.host_addr=02:11:22:33:44:77 g_ether.dev_addr=02:11:22:33:44:88</code></pre>
+        </div>
+        <div class="mt-3 detail-toggle" onclick="toggleDetail(this)">
+          <span class="text-sm font-medium" style="color:var(--primary);">
+            <span class="detail-arrow">&#9654;</span> What does each part do?
+          </span>
+        </div>
+        <div class="detail-content">
+          <div class="mt-2 p-4 rounded-lg text-sm" style="background:var(--muted);border:1px solid var(--border);color:var(--muted-foreground);">
+            <ul class="space-y-2">
+              <li><strong style="color:var(--foreground);">modules-load=dwc2:</strong> Loads the <code>dwc2</code> kernel driver &mdash; enables USB Gadget Mode on the Pi 4's USB-C port.</li>
+              <li><strong style="color:var(--foreground);">g_ether:</strong> USB Ethernet Gadget driver. Makes the Pi appear as a USB Ethernet dongle to the host computer.</li>
+              <li><strong style="color:var(--foreground);">host_addr=02:11:22:33:44:77:</strong> The MAC address the host computer sees. NetworkManager locks its profile to this.</li>
+              <li><strong style="color:var(--foreground);">dev_addr=02:11:22:33:44:88:</strong> The Pi's own MAC on the USB interface.</li>
+            </ul>
+            <p class="mt-2">Reference: <a href="https://www.kernel.org/doc/html/latest/usb/gadget_ether.html" target="_blank" class="underline" style="color:var(--primary);">Linux Kernel USB Ethernet Gadget docs</a></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== STEP 2 ===================== -->
+    <section id="step-2" class="px-4 lg:px-8 py-12 max-w-5xl mx-auto">
+      <div class="flex items-start gap-4 mb-8">
+        <span class="step-number">2</span>
+        <div>
+          <h2 class="text-2xl font-bold">Raspberry Pi Network Bridge</h2>
+          <p class="text-sm mt-1" style="color:var(--muted-foreground);">Combine <code>usb0</code> (computer link) and <code>eth0</code> (G1 link) into a transparent bridge.</p>
+        </div>
+      </div>
+      <div class="space-y-4">
+        <div class="card rounded-lg p-5">
+          <div class="flex items-center gap-2 mb-2">
+            <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold" style="background:var(--primary);color:var(--primary-foreground);">1</span>
+            <h3 class="font-semibold">Install the bridge script</h3>
+          </div>
+          <div class="code-block">
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+            <pre class="text-sm p-4 rounded-lg overflow-x-auto" style="background:var(--muted);border:1px solid var(--border);"><code>sudo cp configs/bridge-setup.sh /usr/local/bin/g1-bridge-setup.sh
+sudo chmod +x /usr/local/bin/g1-bridge-setup.sh</code></pre>
+          </div>
+        </div>
+
+        <div class="card rounded-lg p-5">
+          <div class="flex items-center gap-2 mb-2">
+            <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold" style="background:var(--primary);color:var(--primary-foreground);">2</span>
+            <h3 class="font-semibold">Install systemd service (auto-start on boot)</h3>
+          </div>
+          <div class="code-block">
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+            <pre class="text-sm p-4 rounded-lg overflow-x-auto" style="background:var(--muted);border:1px solid var(--border);"><code>sudo cp configs/g1-bridge.service /etc/systemd/system/g1-bridge.service
+sudo systemctl daemon-reload
+sudo systemctl enable g1-bridge.service</code></pre>
+          </div>
+        </div>
+
+        <div class="card rounded-lg p-5">
+          <div class="flex items-center gap-2 mb-2">
+            <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold" style="background:var(--primary);color:var(--primary-foreground);">3</span>
+            <h3 class="font-semibold">Test manually</h3>
+          </div>
+          <div class="code-block">
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+            <pre class="text-sm p-4 rounded-lg overflow-x-auto" style="background:var(--muted);border:1px solid var(--border);"><code>sudo g1-bridge-setup.sh</code></pre>
+          </div>
+          <div class="mt-3 detail-toggle" onclick="toggleDetail(this)">
+            <span class="text-sm font-medium" style="color:var(--primary);">
+              <span class="detail-arrow">&#9654;</span> Expected output
+            </span>
+          </div>
+          <div class="detail-content">
+            <div class="mt-2 p-4 rounded-lg text-sm" style="background:var(--muted);border:1px solid var(--border);color:var(--muted-foreground);">
+              <pre class="text-xs">[g1-bridge] Waiting for interfaces...
+[g1-bridge] Interface usb0 is up
+[g1-bridge] Interface eth0 is up
+[g1-bridge] Creating bridge br0...
+[g1-bridge] Bridge br0 is active: usb0 + eth0 -> 10.0.0.2/24
+[g1-bridge] Forwarding enabled.</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== STEP 3 ===================== -->
+    <section id="step-3" class="px-4 lg:px-8 py-12 max-w-5xl mx-auto">
+      <div class="flex items-start gap-4 mb-8">
+        <span class="step-number">3</span>
+        <div>
+          <h2 class="text-2xl font-bold">Host PC Network Setup</h2>
+          <p class="text-sm mt-1" style="color:var(--muted-foreground);">Auto-detects your internet interface, creates the NetworkManager profile, NAT, and DHCP.</p>
+        </div>
+      </div>
+      <div class="space-y-4">
+        <div class="card rounded-lg p-5">
+          <div class="flex items-center gap-2 mb-2">
+            <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold" style="background:var(--primary);color:var(--primary-foreground);">1</span>
+            <h3 class="font-semibold">Install dependencies</h3>
+          </div>
+          <div class="code-block">
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+            <pre class="text-sm p-4 rounded-lg overflow-x-auto" style="background:var(--muted);border:1px solid var(--border);"><code>sudo apt install network-manager dnsmasq iptables bridge-utils</code></pre>
+          </div>
+        </div>
+
+        <div class="card rounded-lg p-5">
+          <div class="flex items-center gap-2 mb-2">
+            <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold" style="background:var(--primary);color:var(--primary-foreground);">2</span>
+            <h3 class="font-semibold">Run the setup script</h3>
+          </div>
+          <div class="code-block">
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+            <pre class="text-sm p-4 rounded-lg overflow-x-auto" style="background:var(--muted);border:1px solid var(--border);"><code>sudo ./configs/computer-setup.sh</code></pre>
+          </div>
+          <div class="mt-3 detail-toggle" onclick="toggleDetail(this)">
+            <span class="text-sm font-medium" style="color:var(--primary);">
+              <span class="detail-arrow">&#9654;</span> What the script does
+            </span>
+          </div>
+          <div class="detail-content">
+            <div class="mt-2 p-4 rounded-lg text-sm" style="background:var(--muted);border:1px solid var(--border);color:var(--muted-foreground);">
+              <ol class="space-y-2 list-decimal list-inside">
+                <li><strong style="color:var(--foreground);">Auto-detects</strong> your internet-facing interface from the default route.</li>
+                <li><strong style="color:var(--foreground);">Waits</strong> for the Pi's USB interface to appear (up to 30s).</li>
+                <li><strong style="color:var(--foreground);">Creates</strong> a NetworkManager profile "G1-Dongle" locked to MAC <code>02:11:22:33:44:77</code>.</li>
+                <li><strong style="color:var(--foreground);">Assigns</strong> <code>10.0.0.1/24</code> to the USB interface.</li>
+                <li><strong style="color:var(--foreground);">Enables</strong> IP forwarding and iptables NAT (masquerade).</li>
+                <li><strong style="color:var(--foreground);">Starts</strong> dnsmasq for DHCP (range <code>10.0.0.100-200</code>).</li>
+              </ol>
+            </div>
+          </div>
+        </div>
+
+        <div class="card rounded-lg p-5">
+          <div class="flex items-center gap-2 mb-2">
+            <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold" style="background:var(--primary);color:var(--primary-foreground);">3</span>
+            <h3 class="font-semibold">Expected output</h3>
+          </div>
+          <div class="code-block">
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+            <pre class="text-sm p-4 rounded-lg overflow-x-auto" style="background:var(--muted);border:1px solid var(--border);"><code>[g1-bridge] Detected internet interface: eth0
+[g1-bridge] Detected USB interface: usb0
+[g1-bridge] Creating NetworkManager profile 'G1-Dongle'...
+[g1-bridge] Enabling IP forwarding...
+[g1-bridge] Configuring NAT: eth0 &lt;-&gt; usb0...
+[g1-bridge] Configuring DHCP server (dnsmasq) on usb0...
+[g1-bridge] dnsmasq running (PID 12345)
+[g1-bridge] =============================================
+[g1-bridge]   G1 Bridge is active!
+[g1-bridge]   Computer IP: 10.0.0.1
+[g1-bridge]   DHCP range:  10.0.0.100 - 10.0.0.200
+[g1-bridge]   NAT:         usb0 -&gt; eth0
+[g1-bridge] =============================================</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== STEP 4 ===================== -->
+    <section id="step-4" class="px-4 lg:px-8 py-12 max-w-5xl mx-auto">
+      <div class="flex items-start gap-4 mb-8">
+        <span class="step-number">4</span>
+        <div>
+          <h2 class="text-2xl font-bold">G1 Robot Configuration</h2>
+          <p class="text-sm mt-1" style="color:var(--muted-foreground);">The G1 should be set to DHCP on its ethernet interface. If using a static IP instead:</p>
+        </div>
+      </div>
+      <div class="card rounded-lg p-5">
+        <div class="code-block">
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+          <pre class="text-sm p-4 rounded-lg overflow-x-auto" style="background:var(--muted);border:1px solid var(--border);"><code># Static IP config for the G1 (if not using DHCP)
+IP:       10.0.0.10    (or any in 10.0.0.x except .1)
+Gateway:  10.0.0.1
+DNS:      8.8.8.8
+Netmask:  255.255.255.0</code></pre>
+        </div>
+        <div class="mt-4 detail-toggle" onclick="toggleDetail(this)">
+          <span class="text-sm font-medium" style="color:var(--primary);">
+            <span class="detail-arrow">&#9654;</span> How to verify connectivity
+          </span>
+        </div>
+        <div class="detail-content">
+          <div class="mt-2 p-4 rounded-lg text-sm" style="background:var(--muted);border:1px solid var(--border);color:var(--muted-foreground);">
+            <pre class="text-xs mb-2"># From the computer, find the G1's IP:
+arp -a | grep 10.0.0
+
+# Ping the G1:
+ping 10.0.0.x
+
+# SSH into the G1:
+ssh user@10.0.0.x
+
+# Test internet from the G1:
+ping 8.8.8.8</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== DAILY USAGE ===================== -->
+    <section id="usage" class="px-4 lg:px-8 py-12 max-w-5xl mx-auto">
+      <h2 class="text-2xl font-bold mb-8 flex items-center gap-3">
+        <span class="step-number text-base">&#9654;</span>
+        Daily Usage Workflow
+      </h2>
+      <div class="relative">
+        <div class="absolute left-5 top-0 bottom-0 w-0.5" style="background:var(--border);"></div>
+        <div class="space-y-8 relative">
+          <div class="flex items-start gap-4">
+            <span class="step-number text-sm" style="z-index:1;">1</span>
+            <div>
+              <h3 class="font-semibold">Connect ethernet</h3>
+              <p class="text-sm" style="color:var(--muted-foreground);">Plug an ethernet cable from the Pi's ethernet port to the G1 robot.</p>
+            </div>
+          </div>
+          <div class="flex items-start gap-4">
+            <span class="step-number text-sm" style="z-index:1;">2</span>
+            <div>
+              <h3 class="font-semibold">Connect USB-C</h3>
+              <p class="text-sm" style="color:var(--muted-foreground);">Plug the USB-C cable from the Pi into your computer. The Pi's USB gadget appears as a network interface.</p>
+            </div>
+          </div>
+          <div class="flex items-start gap-4">
+            <span class="step-number text-sm" style="z-index:1;">3</span>
+            <div>
+              <h3 class="font-semibold">Wait ~10 seconds</h3>
+              <p class="text-sm" style="color:var(--muted-foreground);">NetworkManager detects the MAC and assigns <code>10.0.0.1</code>. The Pi's bridge initializes. dnsmasq serves an IP to the G1.</p>
+            </div>
+          </div>
+          <div class="flex items-start gap-4">
+            <span class="step-number text-sm" style="z-index:1;">4</span>
+            <div>
+              <h3 class="font-semibold">You're connected</h3>
+              <p class="text-sm" style="color:var(--muted-foreground);">The G1 has network access and internet through the computer. Your computer's ethernet port is still free for internet. SSH into the G1 at <code>10.0.0.x</code>.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== TROUBLESHOOTING ===================== -->
+    <section id="troubleshooting" class="px-4 lg:px-8 py-12 max-w-5xl mx-auto">
+      <h2 class="text-2xl font-bold mb-8 flex items-center gap-3">
+        <span class="step-number text-base">&#128295;</span>
+        Troubleshooting
+      </h2>
+      <div class="space-y-4">
+        <div class="card rounded-lg p-5">
+          <h3 class="font-semibold mb-2">Pi's USB interface doesn't appear on the computer</h3>
+          <ul class="text-sm space-y-1" style="color:var(--muted-foreground);">
+            <li>&bull; Verify <code>/boot/cmdline.txt</code> has the <code>modules-load=dwc2,g_ether</code> line (single line, no line breaks).</li>
+            <li>&bull; Try a different USB-C cable &mdash; some cables are charge-only and don't carry data.</li>
+            <li>&bull; Check <code>dmesg | tail</code> on the computer for USB connection events.</li>
+          </ul>
+        </div>
+        <div class="card rounded-lg p-5">
+          <h3 class="font-semibold mb-2">G1 doesn't get an IP address</h3>
+          <ul class="text-sm space-y-1" style="color:var(--muted-foreground);">
+            <li>&bull; Verify dnsmasq is running: <code>ps aux | grep dnsmasq</code></li>
+            <li>&bull; Check the bridge on the Pi: <code>ip addr show br0</code></li>
+            <li>&bull; Run the bridge script manually: <code>sudo g1-bridge-setup.sh</code></li>
+          </ul>
+        </div>
+        <div class="card rounded-lg p-5">
+          <h3 class="font-semibold mb-2">G1 gets an IP but can't reach the internet</h3>
+          <ul class="text-sm space-y-1" style="color:var(--muted-foreground);">
+            <li>&bull; Check NAT rules: <code>sudo iptables -t nat -L -v</code></li>
+            <li>&bull; Verify forwarding: <code>cat /proc/sys/net/ipv4/ip_forward</code> (should be <code>1</code>)</li>
+            <li>&bull; Test from computer: <code>ping -I usb0 8.8.8.8</code></li>
+          </ul>
+        </div>
+        <div class="card rounded-lg p-5">
+          <h3 class="font-semibold mb-2">Computer loses internet when Pi is plugged in</h3>
+          <ul class="text-sm space-y-1" style="color:var(--muted-foreground);">
+            <li>&bull; The script auto-detects your internet interface. If wrong, edit <code>computer-setup.sh</code> and set <code>INTERNET_IF</code> manually.</li>
+            <li>&bull; Check default route: <code>ip route show</code></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== TEARDOWN ===================== -->
+    <section class="px-4 lg:px-8 py-12 max-w-5xl mx-auto">
+      <div class="card rounded-lg p-5" style="border-color:var(--destructive);">
+        <h3 class="font-semibold mb-2" style="color:var(--destructive);">Teardown</h3>
+        <p class="text-sm mb-3" style="color:var(--muted-foreground);">To remove all computer-side configuration:</p>
+        <div class="code-block">
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+          <pre class="text-sm p-4 rounded-lg overflow-x-auto" style="background:var(--muted);border:1px solid var(--border);"><code>sudo ./configs/computer-teardown.sh</code></pre>
+        </div>
+        <p class="text-sm mt-2" style="color:var(--muted-foreground);">This removes the NetworkManager profile, iptables rules, and stops dnsmasq.</p>
+      </div>
+    </section>
+
+    <!-- ===================== REFERENCES ===================== -->
+    <section id="references" class="px-4 lg:px-8 py-12 max-w-5xl mx-auto">
+      <h2 class="text-2xl font-bold mb-6 flex items-center gap-3">
+        <span class="step-number text-base">&#128214;</span>
+        External References
+      </h2>
+      <div class="grid sm:grid-cols-2 gap-3">
+        <a href="https://www.kernel.org/doc/html/latest/usb/gadget_ether.html" target="_blank" class="card rounded-lg p-4 card-hover transition-all block" style="text-decoration:none;">
+          <h4 class="font-semibold text-sm" style="color:var(--primary);">Linux USB Ethernet Gadget</h4>
+          <p class="text-xs mt-1" style="color:var(--muted-foreground);">kernel.org &mdash; USB gadget ethernet driver documentation</p>
+        </a>
+        <a href="https://www.raspberrypi.com/documentation/computers/configuration.html#usb-tricks" target="_blank" class="card rounded-lg p-4 card-hover transition-all block" style="text-decoration:none;">
+          <h4 class="font-semibold text-sm" style="color:var(--primary);">Raspberry Pi USB Gadget Mode</h4>
+          <p class="text-xs mt-1" style="color:var(--muted-foreground);">raspberrypi.com &mdash; Official Pi USB gadget configuration</p>
+        </a>
+        <a href="https://www.kernel.org/doc/html/latest/networking/bridge.html" target="_blank" class="card rounded-lg p-4 card-hover transition-all block" style="text-decoration:none;">
+          <h4 class="font-semibold text-sm" style="color:var(--primary);">Linux Bridge (iproute2)</h4>
+          <p class="text-xs mt-1" style="color:var(--muted-foreground);">kernel.org &mdash; Linux bridging configuration</p>
+        </a>
+        <a href="https://thekelleys.org.uk/dnsmasq/doc.html" target="_blank" class="card rounded-lg p-4 card-hover transition-all block" style="text-decoration:none;">
+          <h4 class="font-semibold text-sm" style="color:var(--primary);">dnsmasq Documentation</h4>
+          <p class="text-xs mt-1" style="color:var(--muted-foreground);">thekelleys.org.uk &mdash; DHCP/DNS server documentation</p>
+        </a>
+      </div>
+    </section>
+
+    <!-- ===================== FOOTER ===================== -->
+    <footer class="px-4 lg:px-8 py-8 max-w-5xl mx-auto border-t" style="border-color:var(--border);">
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm" style="color:var(--muted-foreground);">
+        <p>G1 Bridge &mdash; Built for <a href="https://www.unitree.com/g1/" target="_blank">Unitree G1</a> debugging</p>
+        <p>Inspired by <a href="https://github.com/T9039/sidePi" target="_blank">SidePi</a></p>
+      </div>
+    </footer>
+
+  </div>
+
+  <!-- ===================== SCRIPTS ===================== -->
+  <script>
+    // Theme toggle
+    function getTheme() { return localStorage.getItem('theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); }
+    function applyTheme(t) {
+      document.documentElement.classList.toggle('dark', t === 'dark');
+      document.getElementById('sun-icon').classList.toggle('hidden', t === 'dark');
+      document.getElementById('moon-icon').classList.toggle('hidden', t !== 'dark');
+    }
+    function toggleTheme() { const t = getTheme() === 'dark' ? 'light' : 'dark'; localStorage.setItem('theme', t); applyTheme(t); }
+    applyTheme(getTheme());
+
+    // Sidebar toggle
+    function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); }
+
+    // Copy code
+    function copyCode(btn) {
+      const code = btn.nextElementSibling.querySelector('code').innerText;
+      navigator.clipboard.writeText(code).then(() => {
+        btn.textContent = 'Copied!';
+        btn.classList.add('copied');
+        setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 2000);
+      });
+    }
+
+    // Detail toggle
+    function toggleDetail(el) {
+      const content = el.nextElementSibling;
+      const arrow = el.querySelector('.detail-arrow');
+      content.classList.toggle('open');
+      arrow.classList.toggle('open');
+    }
+
+    // Active TOC tracking
+    const sections = document.querySelectorAll('section[id]');
+    const tocLinks = document.querySelectorAll('.toc-link');
+    function updateToc() {
+      let current = '';
+      sections.forEach(s => { if (window.scrollY >= s.offsetTop - 100) current = s.id; });
+      tocLinks.forEach(link => {
+        link.classList.toggle('active', link.getAttribute('href') === '#' + current);
+      });
+    }
+    window.addEventListener('scroll', updateToc);
+    updateToc();
+
+    // Fade-in on scroll
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+    }, { threshold: 0.1 });
+    document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
+  </script>
+</body>
+</html>
